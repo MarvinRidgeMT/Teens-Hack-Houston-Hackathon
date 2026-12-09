@@ -25,6 +25,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SITE = 'https://marvinridgemt.github.io/Teens-Hack-Houston-Hackathon/';
 const SHA = '1116fbe7a1a5c04e7a046cfbe39c41dd7a3d6b18b116caa996805a21f4f1e590'; // pickup-v1.0.1.zip (release notes)
 const DOCS = path.join(REPO, 'docs/v4/after');
+fs.mkdirSync(DOCS, { recursive: true }); // gitignored screenshots folder: a fresh clone does not have it
 const SCRATCH = process.env.PICKUP_SCRATCH || path.join(os.tmpdir(), 'pickup-judge-path');
 const DL = path.join(SCRATCH + '-dl');
 const ZIP = path.join(DL, 'pickup-v1.0.1.zip');
@@ -109,7 +110,13 @@ async function downloadFromSite() {
     return t;
   });
   await step('2. click Download (the hero button), the zip arrives and matches the SHA-256', async () => {
-    const pos = await ev(`(() => { const a = [...document.querySelectorAll('.hero__ctas a')].find((x) => /Download/.test(x.textContent)); const r = a.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, href: a.href }; })()`);
+    // Scroll the hero button into view first: the capybara above the headline (PR #6 merge) moved
+    // the CTAs below the fold, and a click at an off-screen y hits nothing.
+    const find = `[...document.querySelectorAll('.hero__ctas a')].find((x) => /Download/.test(x.textContent))`;
+    await ev(`(() => { ${find}.scrollIntoView({ block: 'center' }); return true; })()`);
+    await sleep(800);
+    const pos = await ev(`(() => { const a = ${find}; const r = a.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, href: a.href, inView: r.top >= 0 && r.bottom <= innerHeight }; })()`);
+    check(pos.inView, 'hero Download button is outside the viewport: ' + JSON.stringify(pos));
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, x: pos.x, y: pos.y, button: 'left', clickCount: 1 }, sid);
     const ok = await waitFor(() => fs.existsSync(ZIP) && !fs.readdirSync(DL).some((f) => f.endsWith('.crdownload')), 30000, 300);
     check(ok, 'no zip in ' + DL + ': ' + fs.readdirSync(DL).join(','));
