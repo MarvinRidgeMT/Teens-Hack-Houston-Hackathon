@@ -10,6 +10,7 @@ import { $, h, hasChrome, getLocal, badge } from './ui.js';
 import { toCsv } from './csv.js';
 import { sampleEvents, sampleThreadNames } from './sample-data.js';
 import { drawReceipt, downloadCanvas } from './receipt.js';
+import { backupText, parseBackup, mergeBackup } from './backup.js';
 import { featuresOf } from './setup-logic.js';
 import { plural, durationText } from './format.js';
 import { shortcuts, chipText } from '../shared/shortcuts.js';
@@ -159,6 +160,50 @@ $('export-csv').addEventListener('click', () => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   status('saved', `${plural(d.events.length, 'event')} exported to ${name}.`);
+});
+
+// ---------- backup: one JSON file with everything on this device ----------
+const backupName = () => `pickup-backup-${String(mine.settings.participant || 'events').replace(/[^a-z0-9_-]+/gi, '-') || 'events'}-${today()}.json`;
+$('export-json').addEventListener('click', async () => {
+  if (!hasChrome) { status('none', 'Open the dashboard from Pickup in Chrome to export a backup.'); return; }
+  try {
+    const all = await chrome.storage.local.get(null);
+    const name = backupName();
+    const url = URL.createObjectURL(new Blob([backupText(all)], { type: 'application/json' }));
+    const a = h('a', { href: url, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    status('saved', `Backup saved as ${name}: every task, event and setting on this device.`);
+  } catch (e) {
+    status('nothing', `No backup saved: ${String((e && e.message) || e)}`);
+  }
+});
+
+$('import-json').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', async () => {
+  const input = $('import-file');
+  const file = input.files && input.files[0];
+  input.value = ''; // the same file can be picked twice
+  if (!file) return;
+  if (!hasChrome) { status('none', 'Open the dashboard from Pickup in Chrome to import a backup.'); return; }
+  let parsed;
+  try { parsed = parseBackup(await file.text()); } catch (e) { status('nothing', `Not imported: ${String((e && e.message) || e)}`); return; }
+  if (!parsed.ok) { status('nothing', `Not imported: ${parsed.error}`); return; }
+  try {
+    const all = await chrome.storage.local.get(null);
+    const { storage, notes } = mergeBackup(all, parsed.data);
+    await chrome.storage.local.set(storage);
+    mode = 'mine';
+    await loadMine();
+    render();
+    const kept = notes.keptEvents || notes.keptTasks ? ` ${notes.keptEvents} event(s) and ${notes.keptTasks} task(s) were already here.` : '';
+    const again = notes.settingsChanged ? ' Open Setup and click Save and start once, so Chrome applies the imported work sites.' : '';
+    status('saved', `Imported ${plural(notes.addedEvents, 'event')} and ${plural(notes.addedTasks, 'task')}.${kept}${again}`);
+  } catch (e) {
+    status('nothing', `Not imported: ${String((e && e.message) || e)}`);
+  }
 });
 
 // ---------- receipt (F6) ----------
