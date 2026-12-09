@@ -47,6 +47,7 @@ Implemented (v1.0, verified in code):
 - **Voice:** optional, off by default; speech recognition only with `processLocally = true` (on-device); spoken replies only with local voices.
 - **Lecture video:** goes back 10 seconds on resume (YouTube-style single video).
 - **Comeback receipt** on the dashboard; CSV export of the pilot event log; Load sample data.
+- **Backup** on the dashboard: one JSON file with every task, event and setting, and an import that adds what is missing and never deletes what is already on the device.
 - **Delete all:** one button removes everything Pickup stored.
 
 Constraints:
