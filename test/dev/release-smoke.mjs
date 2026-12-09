@@ -1,7 +1,7 @@
 // DEV ONLY. Smoke test of the release zip, unzipped, in a fresh Chrome for Testing profile,
 // with the REAL content scripts (Sidd's card and overlay) registered by the REAL setup page.
 //
-//   scripts/make-release.sh && node test/dev/release-smoke.mjs [path/to/pickup-v1.0.0.zip]
+//   scripts/make-release.sh && node test/dev/release-smoke.mjs [path/to/pickup-v1.0.1.zip]
 //
 // Flow: setup page (real Save click) -> start task -> park with a next step (overlay) ->
 // leave to a distraction page -> return -> card -> Enter (Resume) -> scroll restored.
@@ -22,7 +22,7 @@ import { launch, sleep, activatePid, CFT_BUNDLE } from './cdp-driver.mjs';
 import { keyLabel } from '../../src/shared/shortcuts.js'; // keys are shown in words since v1.0.1 ("Control Shift P")
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const ZIP = path.resolve(process.argv[2] || path.join(REPO, 'pickup-v1.0.0.zip'));
+const ZIP = path.resolve(process.argv[2] || path.join(REPO, 'pickup-v1.0.1.zip'));
 const SCRATCH = process.env.PICKUP_SCRATCH || path.join(os.tmpdir(), 'pickup-release-smoke');
 const UNZIP = path.join(SCRATCH, 'unzipped');
 const PROFILE = path.join(SCRATCH, 'profile');
