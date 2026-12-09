@@ -257,7 +257,7 @@ Branch `ux/declutter` at `9da300d` (setup in three steps, side panel reordered, 
 - **Machine noise, kept for honesty.** An open Chrome window took the focus in two earlier attempts: 8 steps came back INCONCLUSIVE, one attempt failed every step after 1 with "could not focus the test Chrome window", and one with "Cmd-click opened 0 tabs" after the display slept. Only the pass above is counted. That is one machine and one run, which is what the checklist asks of each laptop, not the three laptops the team plan wanted.
 - **Manual rows still open:** the right-click menu item (N3), the Google Docs rows, and the keyboard-only and panel Tab-order items in `ACCESSIBILITY.md`.
 
-## Run 24: debug off, the real 2-minute threshold (Wed Dec 9, ~12:05 AM ET)
+## Run 24: debug off, the real 2-minute threshold (Wed Dec 9, ~12:05–12:40 AM ET)
 
 `main` at `f2a1ea1` (PR #12 merged: dashboard backup export and import). The zip came from `scripts/make-release.sh` on that tree: 70,355,587 bytes. It is **not** the published v1.0.1 file (70,352,999 bytes), because `main` now carries the backup feature on top of the tag; the published file is unchanged and still matches its own SHA-256.
 
@@ -268,4 +268,9 @@ New in this run: `test/dev/release-smoke.mjs` takes **`PICKUP_REAL=1`**. It then
   - The event came back `pickup`, 130 s away, `debug: false`, `cardShown: true`, and the page agreed: one `pickup-ui` host, with the task name and the next step inside it.
   - Resume with Enter restored the scroll 0 → 169 (saved 173), `returnVia: tab`.
   - Popup and setup show the keys in words; 0 console errors.
-- **What this does not cover.** The coin landed on pickup, so the control branch (a return with no card) was not exercised in real mode this time; the script checks both ways, but each run shows only one. The eleven-step gate still runs with debug on, because its badge and event evidence uses the forced card and its waits are built around the 10 s debug threshold. On the checklist this is one machine's Run B for the core loop, not the three-laptop Run B.
+- **Release smoke in real mode, a second run on the same zip: 14 ok, 0 fail — the control return.**
+  - Same zip, same settings through the real Save click (`debug: false`, `forceCard: false`, threshold 120 s), a fresh profile.
+  - The break departed after 130 s away. The event came back `control`, 130 s away, `debug: false`, `cardShown: false`, and the page had no `pickup-ui` host, so nothing was drawn over the essay.
+  - The Resume step reported "no card on this return (control); Resume is covered in Run A", and the run went on: popup and setup show the keys in words, 0 console errors.
+  - So a control return logs its event and shows nothing: no card, no prompt, no false pickup. That is the training arm the pilot compares against.
+- **What this does not cover.** The eleven-step gate still runs with debug on, because its badge and event evidence uses the forced card and its waits are built around the 10 s debug threshold. On the checklist this is one machine's Run B for the core loop, not the three-laptop Run B.
