@@ -118,6 +118,12 @@ function render() {
   $('receipt').hidden = featuresOf(mine.settings).receipt === false;
   $('receipt').disabled = mode === 'sample';
   $('receipt').title = mode === 'sample' ? 'Show your data to save a receipt' : '';
+  // A backup covers everything on this device, not the sample rows on screen, so it is off
+  // in the sample view for the same reason the receipt is.
+  $('export-json').disabled = mode === 'sample';
+  $('export-json').title = mode === 'sample' ? 'Show your data to export a backup' : '';
+  $('import-json').disabled = mode === 'sample';
+  $('import-json').title = mode === 'sample' ? 'Show your data to import a backup' : '';
   renderSummary(d.events);
   renderEvents(d.events, d.names);
 }
@@ -165,6 +171,7 @@ $('export-csv').addEventListener('click', () => {
 // ---------- backup: one JSON file with everything on this device ----------
 const backupName = () => `pickup-backup-${String(mine.settings.participant || 'events').replace(/[^a-z0-9_-]+/gi, '-') || 'events'}-${today()}.json`;
 $('export-json').addEventListener('click', async () => {
+  if (mode === 'sample') return;
   if (!hasChrome) { status('none', 'Open the dashboard from Pickup in Chrome to export a backup.'); return; }
   try {
     const all = await chrome.storage.local.get(null);
@@ -181,12 +188,15 @@ $('export-json').addEventListener('click', async () => {
   }
 });
 
-$('import-json').addEventListener('click', () => $('import-file').click());
+$('import-json').addEventListener('click', () => {
+  if (mode === 'sample') return;
+  $('import-file').click();
+});
 $('import-file').addEventListener('change', async () => {
   const input = $('import-file');
   const file = input.files && input.files[0];
   input.value = ''; // the same file can be picked twice
-  if (!file) return;
+  if (!file || mode === 'sample') return;
   if (!hasChrome) { status('none', 'Open the dashboard from Pickup in Chrome to import a backup.'); return; }
   let parsed;
   try { parsed = parseBackup(await file.text()); } catch (e) { status('nothing', `Not imported: ${String((e && e.message) || e)}`); return; }
