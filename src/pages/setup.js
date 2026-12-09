@@ -78,7 +78,11 @@ for (const b of document.querySelectorAll('.st-preset')) {
 }
 
 // "Unsaved changes" pill next to Save.
-function markDirty() { $('dirty').hidden = false; }
+// `touched` also stops the settings read that runs on page load from overwriting a form
+// the user (or a test driver) has already filled in: on a fast first run the read can land
+// after the first Add, and fillForm() would empty the list again.
+let touched = false;
+function markDirty() { touched = true; $('dirty').hidden = false; }
 $('setup-form').addEventListener('input', (e) => { if (!/-add-input$/.test(e.target.id)) markDirty(); });
 $('setup-form').addEventListener('change', (e) => { if (!/-add-input$/.test(e.target.id)) markDirty(); });
 $('setup-form').addEventListener('submit', (e) => e.preventDefault());
@@ -218,6 +222,7 @@ fillShortcuts().catch(() => {});
 (async () => {
   const stored = await getLocal(KEYS.settings);
   const s = { ...DEFAULT_SETTINGS, ...(stored[KEYS.settings] || {}) };
+  if (touched) return; // the form was filled before this read landed: keep it, and keep its status
   fillForm(s);
   if (!hasChrome) status('none', 'Showing defaults: open this page from Pickup in Chrome to see your settings.');
   else if (!s.workSites.length) status('none', 'Add your work and distraction sites, then click Save and start.');

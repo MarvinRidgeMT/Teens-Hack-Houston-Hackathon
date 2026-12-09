@@ -101,6 +101,7 @@ GitHub Actions runs these checks on every push and pull request ([CI](.github/wo
 - [Release notes](docs/RELEASE_NOTES.md)
 - [Engine contract](src/sw/README.md): messages, events and storage
 - [Team notes](docs/internal/README.md): build-weekend notes, handoff prompts and real-Chrome test logs
+- [Pilot](docs/internal/PILOT.md): what the three-person pilot measured, and what it is worth
 
 ## Team
 
