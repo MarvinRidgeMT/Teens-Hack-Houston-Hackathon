@@ -15,6 +15,14 @@ Pickup is a Chrome extension that saves your place when you leave your work and 
 
 Pickup isn't on the Chrome Web Store. It needs Chrome 123 or newer.
 
+**Check the file you downloaded.** `pickup-v1.0.1.zip` is 70,352,999 bytes. Its SHA-256 is:
+
+```
+1116fbe7a1a5c04e7a046cfbe39c41dd7a3d6b18b116caa996805a21f4f1e590
+```
+
+Check it with `shasum -a 256 pickup-v1.0.1.zip` (Mac, Linux) or `Get-FileHash pickup-v1.0.1.zip` (Windows PowerShell). A zip you rebuild from tag `v1.0.1` with `scripts/make-release.sh` holds the same 84 files with the same content, but its own SHA-256 differs, because a zip stores file timestamps.
+
 ## First run
 
 The setup page opens on install. Add your **work sites** (for example `docs.google.com`, `wikipedia.org`) and your **distraction sites** (for example `youtube.com`), then click **Save and start** and allow site access when Chrome asks. Pickup only runs on the work sites you list.
@@ -111,7 +119,7 @@ GitHub Actions runs these checks on every push and pull request ([CI](.github/wo
 
 ## Licence
 
-Pickup's own code is GPL-3.0-or-later ([LICENSE](LICENSE)) from v1.0.1, because the bundled voice includes espeak-ng (GPL-3.0); v1.0.0 and earlier were released under MIT. Fonts, libraries and the 3D model keep the licences listed above. The website's GSAP is not part of the extension.
+Pickup's own code is GPL-3.0-or-later ([LICENSE](LICENSE)) from v1.0.1, because the bundled voice includes espeak-ng (GPL-3.0); v1.0.0 and earlier were released under MIT. Fonts, libraries and the 3D model keep the licences listed above. The website's GSAP is not part of the extension. The corresponding source for each release is this public repository, which meets the GPL obligation for the bundled espeak-ng.
 
 ## Roadmap
 

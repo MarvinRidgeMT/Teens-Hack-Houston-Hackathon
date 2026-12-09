@@ -4,7 +4,7 @@
 # design/, handoff/, node_modules/, package*.json, dotfiles, ...) is left out because it is
 # never copied in. Inside src/, developer notes (*.md other than the vendor licences) are dropped.
 #
-#   scripts/make-release.sh            # writes ./pickup-v1.0.0.zip and ./build/pickup-v1.0.0/
+#   scripts/make-release.sh            # writes ./pickup-v<version>.zip and ./build/pickup-v<version>/ (version from manifest.json)
 #
 # Note: src/voice/spike.{html,js,css} and spike-log.js stay in: the Pickup panel's
 # Diagnostics button opens spike.html, and the voice enable page loads spike.css and spike-log.js.
