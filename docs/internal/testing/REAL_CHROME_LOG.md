@@ -256,3 +256,16 @@ Branch `ux/declutter` at `9da300d` (setup in three steps, side panel reordered, 
 - **Not run: debug off (Run B).** No script supports it. The gate is built around the dev stub with debug on, and the smoke and the judge's path tick Debug and Force card on the setup page. So this entry covers Run A only; the 2-minute threshold with the card unforced is still a manual pass. Adding a real-threshold mode to the release smoke is the next step if the pilot numbers have to hold up.
 - **Machine noise, kept for honesty.** An open Chrome window took the focus in two earlier attempts: 8 steps came back INCONCLUSIVE, one attempt failed every step after 1 with "could not focus the test Chrome window", and one with "Cmd-click opened 0 tabs" after the display slept. Only the pass above is counted. That is one machine and one run, which is what the checklist asks of each laptop, not the three laptops the team plan wanted.
 - **Manual rows still open:** the right-click menu item (N3), the Google Docs rows, and the keyboard-only and panel Tab-order items in `ACCESSIBILITY.md`.
+
+## Run 24: debug off, the real 2-minute threshold (Wed Dec 9, ~12:05 AM ET)
+
+`main` at `f2a1ea1` (PR #12 merged: dashboard backup export and import). The zip came from `scripts/make-release.sh` on that tree: 70,355,587 bytes. It is **not** the published v1.0.1 file (70,352,999 bytes), because `main` now carries the backup feature on top of the tag; the published file is unchanged and still matches its own SHA-256.
+
+New in this run: `test/dev/release-smoke.mjs` takes **`PICKUP_REAL=1`**. It then leaves Debug and Force card off, sets the threshold to 2 minutes and the nudge to 5, waits 130 s before the return, and checks the event against what the page shows, so a control return with no card is a pass, not a failure.
+- **Release smoke in real mode (`PICKUP_REAL=1`): 14 ok, 0 fail.**
+  - Setup saved from a real Save click with `debug: false`, `forceCard: false`, `awayThresholdMs: 120000`.
+  - The break departed after 130 s away, with no debug shortcut in the path.
+  - The event came back `pickup`, 130 s away, `debug: false`, `cardShown: true`, and the page agreed: one `pickup-ui` host, with the task name and the next step inside it.
+  - Resume with Enter restored the scroll 0 → 169 (saved 173), `returnVia: tab`.
+  - Popup and setup show the keys in words; 0 console errors.
+- **What this does not cover.** The coin landed on pickup, so the control branch (a return with no card) was not exercised in real mode this time; the script checks both ways, but each run shows only one. The eleven-step gate still runs with debug on, because its badge and event evidence uses the forced card and its waits are built around the 10 s debug threshold. On the checklist this is one machine's Run B for the core loop, not the three-laptop Run B.
