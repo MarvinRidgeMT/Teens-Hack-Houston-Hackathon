@@ -23,6 +23,13 @@ import { keyLabel } from '../../src/shared/shortcuts.js'; // keys are shown in w
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ZIP = path.resolve(process.argv[2] || path.join(REPO, 'pickup-v1.0.1.zip'));
+// PICKUP_REAL=1 runs the way a user's install runs: the 2-minute threshold, the 5-minute
+// nudge, and neither testing switch. The card then depends on the coin flip (about half of
+// returns), so the run checks the event against the card, and only walks the Resume path
+// when the card is there. Run A (no flag) uses debug + force card and covers Resume every time.
+const REAL = process.env.PICKUP_REAL === '1';
+const MODE = REAL ? 'real 2 min threshold, card unforced' : 'debug + force card';
+const AWAY_WAIT_MS = REAL ? 130000 : 12000;
 const SCRATCH = process.env.PICKUP_SCRATCH || path.join(os.tmpdir(), 'pickup-release-smoke');
 const UNZIP = path.join(SCRATCH, 'unzipped');
 const PROFILE = path.join(SCRATCH, 'profile');
@@ -153,19 +160,23 @@ async function main() {
     return shown.join(' / ');
   });
 
-  await step('setup: real Save click (work essay.test, distraction video.test, debug + force card)', async () => {
+  await step(`setup: real Save click (work essay.test, distraction video.test, ${MODE})`, async () => {
     await evalIn(setupSid, `(() => {
       const add = (kind, v) => { document.getElementById(kind + '-add-input').value = v; document.getElementById(kind + '-add').click(); };
       add('work', 'essay.test'); add('distraction', 'video.test');
       document.getElementById('participant').value = 'release-smoke';
-      for (const id of ['debug', 'force-card']) { const c = document.getElementById(id); if (!c.checked) c.click(); }
+      const away = document.getElementById('away-min'); if (away) away.value = '2';
+      const nudge = document.getElementById('nudge-min'); if (nudge) nudge.value = '5';
+      for (const id of ['debug', 'force-card']) { const c = document.getElementById(id); if (!c) continue; if (${REAL ? 'c.checked' : '!c.checked'}) c.click(); }
       return true; })()`);
     await click(setupSid, '#save');
     const st = await waitFor(async () => { const s = (await local()).settings; return s && s.workSites && s.workSites.includes('essay.test') ? s : null; }, 8000);
     check(st, 'settings not saved; status: ' + await evalIn(setupSid, `JSON.stringify({ status: document.getElementById('status').textContent, errs: [...document.querySelectorAll('.st-err')].map((e) => e.textContent), at: (() => { const r = document.getElementById('save').getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return el && (el.id || el.className); })() })`));
+    check(st.debug === !REAL && st.forceCard === !REAL, `${MODE}: settings carry debug ${st.debug}, forceCard ${st.forceCard}`);
+    check(st.awayThresholdMs === 120000, 'threshold is ' + st.awayThresholdMs + ' ms, not 2 min');
     const reg = await ctl(`return (await chrome.scripting.getRegisteredContentScripts()).map((s) => s.id + ':' + s.js.length);`);
     check(reg.length === 1, 'registered: ' + JSON.stringify(reg));
-    return `settings saved; content script ${reg[0]} files`;
+    return `settings saved (2 min threshold, debug ${st.debug}, force card ${st.forceCard}); content script ${reg[0]} files`;
   });
 
   activatePid(proc.pid, CFT_BUNDLE);
@@ -209,27 +220,51 @@ async function main() {
   });
 
   const video = await ctl(`return (await chrome.tabs.create({ url: ${JSON.stringify(VIDEO)}, active: false })).id;`);
-  await step('leave for the distraction site past the 10 s debug threshold', async () => {
+  await step(`leave for the distraction site past the ${REAL ? '2 min' : '10 s debug'} threshold`, async () => {
     activatePid(proc.pid, CFT_BUNDLE);
     await ctl(`await chrome.tabs.update(${video}, { active: true }); return true;`);
-    await sleep(12000);
+    await sleep(AWAY_WAIT_MS);
     const ob = (await local()).openBreak;
     check(ob && ob.departed, 'break not departed: ' + JSON.stringify(ob));
-    return 'break departed';
+    return `break departed after ${Math.round(AWAY_WAIT_MS / 1000)} s away`;
   });
 
-  await step('return: the real card is drawn', async () => {
+  // Real mode: the card follows the coin, so the event and the page must agree either way.
+  let cardShown = false;
+  await step('return: the event matches what the page shows', async () => {
     activatePid(proc.pid, CFT_BUNDLE);
     await ctl(`await chrome.tabs.update(${essay}, { active: true }); return true;`);
-    const ev = await waitFor(async () => { const e = (await local()).events?.at(-1); return e && e.cardShown ? e : null; }, 8000);
-    check(ev, 'no event with cardShown: ' + JSON.stringify((await local()).events?.at(-1)));
-    const text = await evalIn(essaySid, `[...document.querySelectorAll('pickup-ui')].map((h) => h.shadowRoot && h.shadowRoot.textContent).join(' ')`);
-    check(text.includes('Climate Essay') && text.includes(NEXT), 'card text: ' + text.slice(0, 160));
+    const fresh = async () => {
+      const e = (await local()).events?.at(-1);
+      if (!e) return null;
+      if (!REAL) return e.cardShown ? e : null;
+      return e.returnedAt >= Date.now() - 60000 && Number.isFinite(e.awayMs) ? e : null;
+    };
+    const ev = await waitFor(fresh, REAL ? 15000 : 8000);
+    check(ev, 'no such event: ' + JSON.stringify((await local()).events?.at(-1)));
+    const hosts = await evalIn(essaySid, `[...document.querySelectorAll('pickup-ui')].length`);
+    cardShown = ev.cardShown === true;
+    if (REAL) {
+      check(ev.debug === false, 'the event is tagged debug');
+      check(ev.awayMs >= 120000, `away ${ev.awayMs} ms, under the 2 min threshold`);
+      check(ev.condition === 'pickup' || ev.condition === 'control', 'condition ' + ev.condition);
+      check(cardShown ? hosts > 0 : hosts === 0, `cardShown ${cardShown} but ${hosts} card host(s) in the page`);
+    } else {
+      check(cardShown, 'the forced card did not show');
+    }
+    if (cardShown) {
+      const text = await evalIn(essaySid, `[...document.querySelectorAll('pickup-ui')].map((h) => h.shadowRoot && h.shadowRoot.textContent).join(' ')`);
+      check(text.includes('Climate Essay') && text.includes(NEXT), 'card text: ' + text.slice(0, 160));
+    }
     await shot(essaySid, '2-card');
-    return `event ${ev.condition}, card shows task and next step`;
+    return REAL
+      ? `event ${ev.condition}, ${Math.round(ev.awayMs / 1000)} s away, debug ${ev.debug}, card ${cardShown ? 'shown' : 'not shown (control)'}`
+      : `event ${ev.condition}, card shows task and next step`;
   });
 
   await step('Resume (Enter on the card) restores the scroll', async () => {
+    // A control return has no card by design; Run A covers this path every time.
+    if (REAL && !cardShown) return 'no card on this return (control); Resume is covered in Run A';
     const crumb = Object.values((await local()).breadcrumbs || {}).find((c) => c.tabId === essay);
     check(crumb && crumb.scrollY > 50, 'breadcrumb scroll ' + JSON.stringify(crumb && crumb.scrollY));
     await evalIn(essaySid, 'scrollTo(0, 0), true'); // scroll away under the card, like gate step 7
