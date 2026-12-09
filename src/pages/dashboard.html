@@ -26,8 +26,8 @@
     <div class="db-tools pk-rise" style="--i:1">
       <button class="pk-btn" type="button" id="load-sample">Load sample data</button>
       <button class="pk-btn" type="button" id="export-csv">Export CSV</button>
-      <button class="pk-btn" type="button" id="export-json" aria-describedby="backup-note">Export backup</button>
-      <button class="pk-btn" type="button" id="import-json" aria-describedby="backup-note">Import backup</button>
+      <button class="pk-btn" type="button" id="export-json" aria-describedby="backup-note sample-banner">Export backup</button>
+      <button class="pk-btn" type="button" id="import-json" aria-describedby="backup-note sample-banner">Import backup</button>
       <input type="file" id="import-file" accept="application/json,.json" hidden>
       <button class="pk-btn pk-btn--primary" type="button" id="receipt" aria-describedby="sample-banner">Save comeback receipt</button>
       <button class="pk-btn pk-btn--ghost" type="button" id="delete-all">Delete all</button>
@@ -48,7 +48,7 @@
 
     <div class="db-banner" id="sample-banner" role="note" hidden>
       <svg class="db-info" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-      <p><strong>Sample data.</strong> Made-up events that show the layout. Not your data and not a result; nothing was saved. The receipt is off while sample data shows. <button class="pk-btn pk-btn--sm" type="button" id="show-mine">Show my data</button></p>
+      <p><strong>Sample data.</strong> Made-up events that show the layout. Not your data and not a result; nothing was saved. The receipt and the backup buttons are off while sample data shows. <button class="pk-btn pk-btn--sm" type="button" id="show-mine">Show my data</button></p>
     </div>
 
     <section class="db-section pk-rise" style="--i:2" aria-labelledby="summary-h">
